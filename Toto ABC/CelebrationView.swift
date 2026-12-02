@@ -24,24 +24,56 @@ struct GooglyEyes: View {
         .accessibilityHidden(true)
     }
 
+    /// A borderless, glossy eyeball: shaded like a little sphere, with a soft shadow
+    /// underneath and a shiny pupil, so it reads as round rather than flat.
     private var eye: some View {
-        ZStack {
+        let pupil = eyeSize * 0.5
+        return ZStack {
+            // Eyeball — bright where the light hits (top-left), softly shaded toward the edge.
             Circle()
-                .fill(.white)
-                .overlay(Circle().stroke(Color.black.opacity(0.85), lineWidth: max(2, eyeSize * 0.06)))
+                .fill(RadialGradient(
+                    colors: [.white, Color(hex: "#F3F1F8"), Color(hex: "#D6D2E2")],
+                    center: UnitPoint(x: 0.36, y: 0.3),
+                    startRadius: 0,
+                    endRadius: eyeSize * 0.68))
+            // A gentle inner shade along the bottom edge for extra depth.
             Circle()
-                .fill(Color(hex: "#1A1033"))
-                .frame(width: eyeSize * 0.5, height: eyeSize * 0.5)
+                .fill(LinearGradient(colors: [.clear, Color(hex: "#2A1B47").opacity(0.12)],
+                                     startPoint: .center, endPoint: .bottom))
+
+            // Pupil — deep and rounded, with a big shine and a small sparkle.
+            Circle()
+                .fill(RadialGradient(
+                    colors: [Color(hex: "#3A2A5E"), Color(hex: "#120A24")],
+                    center: UnitPoint(x: 0.4, y: 0.35),
+                    startRadius: 0,
+                    endRadius: pupil * 0.6))
+                .frame(width: pupil, height: pupil)
                 .overlay(
-                    Circle().fill(.white)
-                        .frame(width: eyeSize * 0.15, height: eyeSize * 0.15)
-                        .offset(x: -eyeSize * 0.08, y: -eyeSize * 0.08)
+                    Ellipse().fill(.white.opacity(0.95))
+                        .frame(width: pupil * 0.36, height: pupil * 0.3)
+                        .offset(x: -pupil * 0.16, y: -pupil * 0.18)
+                )
+                .overlay(
+                    Circle().fill(.white.opacity(0.7))
+                        .frame(width: pupil * 0.13, height: pupil * 0.13)
+                        .offset(x: pupil * 0.17, y: pupil * 0.17)
                 )
                 .offset(x: lookAt.x * eyeSize * 0.2, y: lookAt.y * eyeSize * 0.2)
+
+            // Glassy gloss across the top of the eyeball.
+            Ellipse()
+                .fill(LinearGradient(colors: [.white.opacity(0.75), .white.opacity(0)],
+                                     startPoint: .top, endPoint: .bottom))
+                .frame(width: eyeSize * 0.56, height: eyeSize * 0.3)
+                .offset(x: -eyeSize * 0.06, y: -eyeSize * 0.24)
+                .blendMode(.screen)
         }
         .frame(width: eyeSize, height: eyeSize)
+        .clipShape(Circle())
         .scaleEffect(x: 1, y: isBlinking ? 0.08 : 1)
-        .shadow(color: .black.opacity(0.2), radius: 3, y: 2)
+        // Soft contact shadow so the eye sits on the letter instead of a hard outline.
+        .shadow(color: Color(hex: "#1A1033").opacity(0.28), radius: eyeSize * 0.07, x: 0, y: eyeSize * 0.06)
     }
 }
 
@@ -74,48 +106,81 @@ extension LetterJourney {
 struct FlagConfetti: View {
     let colors: [Color]
     let origin: CGPoint
-    var duration: Double = 1.3
+    var duration: Double = 1.9
 
     // Created once, up front, so the very first frame already has confetti to draw.
     @State private var start = Date()
     @State private var pieces = FlagConfetti.makePieces()
 
-    private static func makePieces() -> [Piece] {
-        (0..<70).map { i in
-            Piece(
-                angle: Double.random(in: -Double.pi * 0.95 ... -Double.pi * 0.05),
-                speed: Double.random(in: 260...620),
-                spin: Double.random(in: -9...9),
-                size: i % 3 == 0 ? CGSize(width: 12, height: 12) : CGSize(width: 16, height: 9),
-                colorIndex: i,
-                isStripe: i % 3 != 0
-            )
-        }
-    }
+    /// Where a piece is launched from.
+    enum Source { case letter, leftCannon, rightCannon }
 
     struct Piece {
+        let source: Source
+        let delay: Double
         let angle: Double
         let speed: Double
         let spin: Double
         let size: CGSize
         let colorIndex: Int
         let isStripe: Bool // a tiny flag-ish stripe vs. a round dot
+        let flutter: Double // phase of the gentle side-to-side sway while falling
+    }
+
+    private static func makePieces() -> [Piece] {
+        var pieces: [Piece] = []
+        func piece(_ i: Int, _ source: Source, delay: Double, angle: ClosedRange<Double>, speed: ClosedRange<Double>) -> Piece {
+            Piece(
+                source: source,
+                delay: delay,
+                angle: Double.random(in: angle),
+                speed: Double.random(in: speed),
+                spin: Double.random(in: -10...10),
+                size: i % 3 == 0 ? CGSize(width: 13, height: 13) : CGSize(width: 18, height: 10),
+                colorIndex: i,
+                isStripe: i % 3 != 0,
+                flutter: Double.random(in: 0...(2 * .pi))
+            )
+        }
+        // A big burst from the letter…
+        for i in 0..<110 {
+            pieces.append(piece(i, .letter, delay: 0, angle: -Double.pi * 0.97 ... -Double.pi * 0.03, speed: 240...680))
+        }
+        // …then two cannons firing up from the bottom corners, a beat later.
+        for i in 0..<38 {
+            // Staggered launches so each cannon streams out rather than flying as one clump.
+            pieces.append(piece(i, .leftCannon, delay: Double.random(in: 0.1...0.4), angle: -Double.pi * 0.44 ... -Double.pi * 0.26, speed: 540...880))
+            pieces.append(piece(i + 1, .rightCannon, delay: Double.random(in: 0.1...0.4), angle: -Double.pi * 0.74 ... -Double.pi * 0.56, speed: 540...880))
+        }
+        return pieces
     }
 
     var body: some View {
         let pieces = pieces
         let start = start
+        let origin = origin
+        let colors = colors
+        let duration = duration
 
         return TimelineView(.animation) { timeline in
-            let t = timeline.date.timeIntervalSince(start)
-            Canvas { context, _ in
-                guard t < duration else { return }
-                let fade = max(0, 1 - t / duration)
+            let now = timeline.date.timeIntervalSince(start)
+            Canvas { context, size in
+                guard now < duration + 0.2 else { return }
                 for piece in pieces {
+                    let t = now - piece.delay
+                    guard t > 0 else { continue }
+                    let launch: CGPoint = switch piece.source {
+                    case .letter: origin
+                    case .leftCannon: CGPoint(x: size.width * 0.08, y: size.height + 12)
+                    case .rightCannon: CGPoint(x: size.width * 0.92, y: size.height + 12)
+                    }
                     let vx = cos(piece.angle) * piece.speed
                     let vy = sin(piece.angle) * piece.speed
-                    let x = origin.x + vx * t
-                    let y = origin.y + vy * t + 520 * t * t // gravity
+                    let sway = sin(t * 9 + piece.flutter) * 7 * min(1, t * 2)
+                    let x = launch.x + vx * t + sway
+                    let y = launch.y + vy * t + 560 * t * t // gravity
+                    // Full strength for most of the flight, then a quick fade.
+                    let fade = max(0, min(1, (duration - t) / (duration * 0.35)))
                     var ctx = context
                     ctx.opacity = fade
                     ctx.translateBy(x: x, y: y)

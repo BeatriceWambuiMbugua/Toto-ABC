@@ -2,12 +2,13 @@
 //  ContentView.swift
 //  Toto ABC
 //
-//  Root of the flow: Onboarding → Explore Alphabet → Letter journey (A…Z, auto-advancing).
+//  Root of the flow: (first launch only) Parent guide → Onboarding → Explore Alphabet → Letter journey (A…Z, auto-advancing).
 //
 
 import SwiftUI
 
 enum AppScreen: Equatable {
+    case parentGuide
     case onboarding
     case exploreAlphabet
     case letters(startIndex: Int)
@@ -24,9 +25,10 @@ struct ContentView: View {
             return .letters(startIndex: index)
         }
         #endif
-        return .onboarding
+        return ParentGuideView.shouldShow ? .parentGuide : .onboarding
     }
     @State private var audio = AudioGuide()
+    @State private var progress = ProgressStore()
 
     var body: some View {
         #if DEBUG
@@ -43,12 +45,17 @@ struct ContentView: View {
     private var flow: some View {
         ZStack {
             switch screen {
+            case .parentGuide:
+                ParentGuideView { go(to: .onboarding) }
+                    .transition(.opacity)
+
             case .onboarding:
                 OnboardingView { go(to: .exploreAlphabet) }
                     .transition(.opacity)
 
             case .exploreAlphabet:
-                ExploreAlphabetView { go(to: .letters(startIndex: 0)) }
+                // Pick up where the child left off (A the very first time).
+                ExploreAlphabetView { go(to: .letters(startIndex: progress.currentIndex)) }
                     .transition(.asymmetric(insertion: .move(edge: .trailing), removal: .opacity))
 
             case .letters(let startIndex):
@@ -61,6 +68,7 @@ struct ContentView: View {
             }
         }
         .environment(audio)
+        .environment(progress)
         .statusBarHidden()
         .persistentSystemOverlays(.hidden)
     }

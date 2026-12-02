@@ -2,7 +2,8 @@
 //  ExploreAlphabetView.swift
 //  Toto ABC
 //
-//  Step 2 — a single playful ABC card. Tapping it starts the journey at A.
+//  Step 2 — a single playful ABC card. Tapping it picks up the journey where the child
+//  left off (A the first time). A small grown-up control in the corner restarts from A.
 //
 
 import SwiftUI
@@ -11,6 +12,7 @@ struct ExploreAlphabetView: View {
     var onBegin: () -> Void
 
     @Environment(AudioGuide.self) private var audio
+    @Environment(ProgressStore.self) private var progress
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var bob = false
     @State private var appeared = false
@@ -60,12 +62,20 @@ struct ExploreAlphabetView: View {
                 .scaleEffect(appeared ? 1 : 0.6)
                 .opacity(appeared ? 1 : 0)
                 .accessibilityLabel("A B C. Let's explore!")
-                .accessibilityHint("Start with the letter A")
+                .accessibilityHint("Start with the letter \(LetterJourney.all[progress.currentIndex].letter)")
 
                 TapHint()
                     .frame(width: h * 0.16, height: h * 0.16)
                     .offset(x: cardW * 0.42, y: cardH * 0.4)
                     .opacity(appeared ? 1 : 0)
+            }
+            // Only worth showing once there is somewhere other than A to come back to.
+            .overlay(alignment: .topTrailing) {
+                if progress.currentIndex > 0 {
+                    ParentRestartButton(size: h * 0.11) { progress.startOver() }
+                        .padding(h * 0.05)
+                        .opacity(appeared ? 1 : 0)
+                }
             }
         }
         .onAppear {
@@ -83,6 +93,54 @@ struct ExploreAlphabetView: View {
             .shadow(color: color.mix(with: .black, by: 0.35), radius: 0, x: 0, y: size * 0.04)
             .shadow(color: .black.opacity(0.15), radius: 6, y: size * 0.06)
             .rotationEffect(.degrees(tilt))
+    }
+}
+
+/// Grown-up control to start again from A.
+///
+/// Two gates keep little fingers out: it has to be held for two seconds (a ring fills up
+/// while holding), and then the choice is confirmed in a written dialog a three-year-old
+/// can't read. A quick tap does nothing.
+struct ParentRestartButton: View {
+    let size: CGFloat
+    var onRestart: () -> Void
+
+    @State private var holding = false
+    @State private var askToConfirm = false
+    private let holdTime = 2.0
+
+    var body: some View {
+        ZStack {
+            Circle().fill(.white.opacity(0.55))
+            Circle()
+                .trim(from: 0, to: holding ? 1 : 0)
+                .stroke(Brand.indigo, style: StrokeStyle(lineWidth: size * 0.08, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+                .padding(size * 0.04)
+            Image(systemName: "arrow.counterclockwise")
+                .font(.system(size: size * 0.42, weight: .bold, design: .rounded))
+                .foregroundStyle(Brand.indigo.opacity(0.7))
+        }
+        .frame(width: size, height: size)
+        .contentShape(Circle())
+        .onLongPressGesture(minimumDuration: holdTime) {
+            holding = false
+            UINotificationFeedbackGenerator().notificationOccurred(.warning)
+            askToConfirm = true
+        } onPressingChanged: { pressing in
+            withAnimation(pressing ? .linear(duration: holdTime) : .easeOut(duration: 0.2)) {
+                holding = pressing
+            }
+        }
+        .confirmationDialog("Start again from A?", isPresented: $askToConfirm, titleVisibility: .visible) {
+            Button("Start from A") { onRestart() }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("The next journey will begin at the letter A.")
+        }
+        .accessibilityLabel("For grown-ups: start again from A")
+        .accessibilityHint("Touch and hold for two seconds")
+        .accessibilityAction(named: "Start again from A") { askToConfirm = true }
     }
 }
 
@@ -111,4 +169,5 @@ struct TapHint: View {
 #Preview(traits: .landscapeLeft) {
     ExploreAlphabetView {}
         .environment(AudioGuide())
+        .environment(ProgressStore())
 }

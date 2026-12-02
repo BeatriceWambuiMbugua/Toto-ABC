@@ -1,0 +1,105 @@
+{
+  "fill-specializations" : [
+    {
+      "value" : {
+        "solid" : "display-p3:0.86182,0.75049,0.97363,1.00000"
+      }
+    },
+    {
+      "appearance" : "dark",
+      "value" : {
+        "linear-gradient" : [
+          "display-p3:0.29020,0.18431,0.54118,1.00000",
+          "srgb:0.10196,0.06275,0.20000,1.00000"
+        ],
+        "orientation" : {
+          "start" : {
+            "x" : 0.5,
+            "y" : 1
+          },
+          "stop" : {
+            "x" : 0.5,
+            "y" : 0
+          }
+        }
+      }
+    }
+  ],
+  "groups" : [
+    {
+      "hidden" : false,
+      "layers" : [
+        {
+          "image-name" : "ChatGPT Image Dec 1, 2026, 12_31_42 AM-2.png",
+          "name" : "ChatGPT Image Dec 1, 2026, 12_31_42 AM-2",
+          "position" : {
+            "scale" : 0.2,
+            "translation-in-points" : [
+              -323,
+              -305
+            ]
+          }
+        },
+        {
+          "image-name" : "ChatGPT Image Dec 1, 2026, 12_31_43 AM-3.png",
+          "name" : "ChatGPT Image Dec 1, 2026, 12_31_43 AM-3",
+          "position" : {
+            "scale" : 0.15,
+            "translation-in-points" : [
+              327.3499999999999,
+              -195
+            ]
+          }
+        },
+        {
+          "image-name" : "ChatGPT Image Dec 1, 2026, 12_31_44 AM-4.png",
+          "name" : "ChatGPT Image Dec 1, 2026, 12_31_44 AM-4",
+          "position" : {
+            "scale" : 0.3,
+            "translation-in-points" : [
+              238.45000000000005,
+              260
+            ]
+          }
+        },
+        {
+          "image-name" : "Iridescent Glossy Soap Bubble.png",
+          "name" : "Iridescent Glossy Soap Bubble",
+          "position" : {
+            "scale" : 0.15,
+            "translation-in-points" : [
+              350.35000000000014,
+              -339.45
+            ]
+          }
+        },
+        {
+          "hidden" : false,
+          "image-name" : "ChatGPT Image Dec 1, 2026, 12_31_40 AM-1.png",
+          "name" : "ChatGPT Image Dec 1, 2026, 12_31_40 AM-1",
+          "position" : {
+            "scale" : 0.7,
+            "translation-in-points" : [
+              0,
+              0
+            ]
+          }
+        }
+      ],
+      "shadow" : {
+        "kind" : "neutral",
+        "opacity" : 0.5
+      },
+      "translucency" : {
+        "enabled" : true,
+        "value" : 0.3
+      }
+    }
+  ],
+  "supported-platforms" : {
+    "circles" : [
+      "watchOS"
+    ],
+    "squares" : "shared"
+  }
+}

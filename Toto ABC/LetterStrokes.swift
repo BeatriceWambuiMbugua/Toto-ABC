@@ -48,17 +48,28 @@ enum LetterStrokes {
         }
     }
 
-    /// Evenly spaced samples along a polyline so coverage is fair on every letter.
+    /// Samples spaced exactly evenly along the whole stroke — across corners and curves
+    /// alike, right up to its end — so the guide dots and the handle's pace stay even.
     private static func resample(_ points: [CGPoint]) -> [CGPoint] {
         guard points.count > 1 else { return points }
-        var result = [points[0]]
+        var cumulative: [CGFloat] = [0]
         for (a, b) in zip(points, points.dropFirst()) {
-            let length = hypot(b.x - a.x, b.y - a.y)
-            let n = max(1, Int(ceil(length / sampleSpacing)))
-            for i in 1...n {
-                let t = CGFloat(i) / CGFloat(n)
-                result.append(p(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t))
-            }
+            cumulative.append(cumulative[cumulative.count - 1] + hypot(b.x - a.x, b.y - a.y))
+        }
+        let total = cumulative[cumulative.count - 1]
+        guard total > 0 else { return [points[0]] }
+        let count = max(1, Int((total / sampleSpacing).rounded()))
+
+        var result: [CGPoint] = []
+        result.reserveCapacity(count + 1)
+        var segment = 0
+        for k in 0...count {
+            let distance = total * CGFloat(k) / CGFloat(count)
+            while segment < points.count - 2 && cumulative[segment + 1] < distance { segment += 1 }
+            let length = cumulative[segment + 1] - cumulative[segment]
+            let t = length > 0 ? (distance - cumulative[segment]) / length : 0
+            let a = points[segment], b = points[segment + 1]
+            result.append(p(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t))
         }
         return result
     }

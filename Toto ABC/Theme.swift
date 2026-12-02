@@ -51,6 +51,15 @@ enum AlphabetTheme: CaseIterable {
     }
 }
 
+extension AlphabetTheme {
+    /// Color for the first letter of the country name. It normally matches the traced
+    /// letter, but the purple family's indigo is the same as the rest of the word, so
+    /// purple scenes use a bright pink to make the first letter stand out.
+    var titleHighlight: Color {
+        self == .lavender ? Color(hex: "#E8358A") : letterColor
+    }
+}
+
 enum Brand {
     static let indigo = Color(hex: "#4B0082")
     static let purple = Color(hex: "#5B2FD6")

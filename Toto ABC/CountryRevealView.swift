@@ -20,16 +20,22 @@ struct CountryRevealView: View {
             let h = size.height
 
             if let art = UIImage(named: journey.sceneAsset) {
-                // Show the whole picture — nothing cropped — whatever its shape.
-                let scale = min(size.width / art.size.width, size.height / art.size.height)
+                // Show the whole picture whatever its shape. When the art is only slightly
+                // off the screen's shape (e.g. 4:3 iPad art on the wider 11" iPad), fill the
+                // screen instead and trim a thin strip, so there are no soft bands at the edges.
+                let fit = min(size.width / art.size.width, size.height / art.size.height)
+                let fill = max(size.width / art.size.width, size.height / art.size.height)
+                let scale = 1 - fit / fill <= 0.1 ? fill : fit
                 let picture = CGSize(width: art.size.width * scale, height: art.size.height * scale)
-                let pictureMinX = (size.width - picture.width) / 2
-                let titleSize = h * 0.13
-                // Flags sit on the left of every scene, so the name goes to the right of
-                // centre, in the sky above the animal. X has no flag and a longer phrase.
-                let titleX = journey.isExplorerSpecial
-                    ? size.width / 2
-                    : pictureMinX + picture.width * 0.66
+                // True only where the picture is trimmed to fill the screen (the 11" iPad).
+                // iPhone and 13" iPad art matches their screens, so they keep the original title.
+                let trimmed = scale == fill && 1 - fit / fill > 0.01
+                // On the trimmed screen the top of the sky is cut away, so the title is a bit
+                // smaller and sits lower, clear of the top edge and level with the buttons.
+                let titleSize = trimmed ? h * 0.11 : h * 0.13
+                let titleY = trimmed ? h * 0.075 + titleSize * 0.7 : h * 0.05 + titleSize * 0.65
+                // Centered at the top, in the sky between the flag (left) and the animal (right).
+                let titleX = size.width / 2
 
                 ZStack {
                     // Any space the picture doesn't cover is filled with a soft, blurred
@@ -46,15 +52,17 @@ struct CountryRevealView: View {
                         .resizable()
                         .scaledToFit()
                         .frame(width: picture.width, height: picture.height)
-                        .shadow(color: .black.opacity(0.18), radius: 14)
+                        // A soft edge only where the picture leaves bands around it.
+                        .shadow(color: .black.opacity(scale == fit ? 0.18 : 0), radius: 14)
 
                     CountryTitle(journey: journey, size: titleSize)
                         .fixedSize()
-                        .position(x: titleX, y: h * 0.05 + titleSize * 0.65)
+                        .position(x: titleX, y: titleY)
                         .scaleEffect(titleIn ? 1 : 0.5)
                         .opacity(titleIn ? 1 : 0)
                 }
                 .frame(width: size.width, height: size.height)
+                .clipped()
                 .accessibilityHidden(true)
             } else {
                 ZStack(alignment: .top) {
@@ -85,7 +93,9 @@ struct CountryTitle: View {
         let first = String(name.prefix(1))
         let rest = String(name.dropFirst())
 
-        (Text(first).foregroundStyle(journey.letterColor) + Text(rest).foregroundStyle(Brand.indigo))
+        let firstText = Text(first).foregroundStyle(journey.theme.titleHighlight)
+        let restText = Text(rest).foregroundStyle(Brand.indigo)
+        Text("\(firstText)\(restText)")
             .font(.system(size: journey.isExplorerSpecial ? size * 0.75 : size, weight: .black, design: .rounded))
             .padding(.horizontal, size * 0.4)
             .padding(.vertical, size * 0.08)
